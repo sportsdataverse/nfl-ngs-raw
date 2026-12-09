@@ -1,15 +1,15 @@
-=== season 2026  2026-12-08 12:45:16Z ===
-ngs_01_schedules_scrape {"season": 2026, "status": "wrote", "games": 321, "elapsed": 0.37737809200189076}
-stage ngs_01_schedules_scrape elapsed=6s
-ngs_02_teams_scrape {"season": 2026, "status": "wrote", "elapsed": 0.3723014300048817}
+=== season 2026  2026-12-09 12:45:13Z ===
+ngs_01_schedules_scrape {"season": 2026, "status": "wrote", "games": 321, "elapsed": 0.3688971959927585}
+stage ngs_01_schedules_scrape elapsed=4s
+ngs_02_teams_scrape {"season": 2026, "status": "wrote", "elapsed": 1.0175981899956241}
 stage ngs_02_teams_scrape elapsed=4s
-ngs_03_statboard_scrape {"season": 2026, "status": "ok", "wrote": 59, "skipped": 0, "empty": 0, "absent": 0, "failed": 0, "elapsed": 21.87090376901324}
-stage ngs_03_statboard_scrape elapsed=25s
-ngs_04_leaders_scrape {"season": 2026, "status": "ok", "wrote": 125, "skipped": 0, "empty": 0, "absent": 0, "failed": 0, "elapsed": 54.914068484009476}
-stage ngs_04_leaders_scrape elapsed=58s
+ngs_03_statboard_scrape {"season": 2026, "status": "ok", "wrote": 59, "skipped": 0, "empty": 0, "absent": 0, "failed": 0, "elapsed": 21.21991311199963}
+stage ngs_03_statboard_scrape elapsed=24s
+ngs_04_leaders_scrape {"season": 2026, "status": "ok", "wrote": 125, "skipped": 0, "empty": 0, "absent": 0, "failed": 0, "elapsed": 56.20157679999829}
+stage ngs_04_leaders_scrape elapsed=59s
   gamecenter 2026: 100/242 {'wrote': 0, 'skipped': 100, 'empty': 0, 'absent': 0, 'failed': 0}
   gamecenter 2026: 200/242 {'wrote': 0, 'skipped': 200, 'empty': 0, 'absent': 0, 'failed': 0}
-ngs_05_gamecenter_scrape {"season": 2026, "status": "ok", "games": 242, "wrote": 1, "skipped": 241, "empty": 0, "absent": 0, "failed": 0, "elapsed": 0.857245488994522}
+ngs_05_gamecenter_scrape {"season": 2026, "status": "ok", "games": 242, "wrote": 0, "skipped": 242, "empty": 0, "absent": 0, "failed": 0, "elapsed": 0.37233381799887866}
 stage ngs_05_gamecenter_scrape elapsed=4s
   highlights 2026: 250/2274 {'weeks': 17, 'lists_wrote': 1, 'lists_skipped': 16, 'lists_empty': 0, 'highlights': 2274, 'wrote': 0, 'skipped': 500, 'failed': 0, 'not_final': 0}
   highlights 2026: 500/2274 {'weeks': 17, 'lists_wrote': 1, 'lists_skipped': 16, 'lists_empty': 0, 'highlights': 2274, 'wrote': 0, 'skipped': 1000, 'failed': 0, 'not_final': 0}
@@ -19,8 +19,8 @@ stage ngs_05_gamecenter_scrape elapsed=4s
   highlights 2026: 1500/2274 {'weeks': 17, 'lists_wrote': 1, 'lists_skipped': 16, 'lists_empty': 0, 'highlights': 2274, 'wrote': 0, 'skipped': 3000, 'failed': 0, 'not_final': 0}
   highlights 2026: 1750/2274 {'weeks': 17, 'lists_wrote': 1, 'lists_skipped': 16, 'lists_empty': 0, 'highlights': 2274, 'wrote': 0, 'skipped': 3500, 'failed': 0, 'not_final': 0}
   highlights 2026: 2000/2274 {'weeks': 17, 'lists_wrote': 1, 'lists_skipped': 16, 'lists_empty': 0, 'highlights': 2274, 'wrote': 0, 'skipped': 4000, 'failed': 0, 'not_final': 0}
-  highlights 2026: 2250/2274 {'weeks': 17, 'lists_wrote': 1, 'lists_skipped': 16, 'lists_empty': 0, 'highlights': 2274, 'wrote': 20, 'skipped': 4480, 'failed': 0, 'not_final': 0}
-ngs_06_highlights_scrape {"season": 2026, "status": "ok", "weeks": 17, "lists_wrote": 1, "lists_skipped": 16, "lists_empty": 0, "highlights": 2274, "wrote": 20, "skipped": 4528, "failed": 0, "not_final": 0, "elapsed": 38.33742572000483}
-stage ngs_06_highlights_scrape elapsed=42s
+  highlights 2026: 2250/2274 {'weeks': 17, 'lists_wrote': 1, 'lists_skipped': 16, 'lists_empty': 0, 'highlights': 2274, 'wrote': 0, 'skipped': 4500, 'failed': 0, 'not_final': 0}
+ngs_06_highlights_scrape {"season": 2026, "status": "ok", "weeks": 17, "lists_wrote": 1, "lists_skipped": 16, "lists_empty": 0, "highlights": 2274, "wrote": 0, "skipped": 4548, "failed": 0, "not_final": 0, "elapsed": 21.858396629977506}
+stage ngs_06_highlights_scrape elapsed=25s
 season 2026 EXIT=0
 pushed: NGS Raw Update (Start: 2026 End: 2026) (attempt 1)

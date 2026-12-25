@@ -94,7 +94,8 @@ PYTHONPATH=python .venv/bin/python python/ngs_03_statboard_scrape.py -s 2024 -e 
 - A week whose games are not all `FINAL` in the schedule is fetched again on every run.
 - `-r false` trusts a file only if its week is complete and the file parses and has rows. That is what makes a long
   run safe to restart. The default is `-r true`, which fetches everything in the range again, apart from finished
-  games' summaries and highlight plays that are already saved.
+  games' summaries, highlight plays already saved, and highlight lists of weeks that have settled. To fetch those
+  again, run the stage by itself: `uv run python python/ngs_06_highlights_scrape.py -s 2025 -e 2025 -r true`.
 - An empty answer is counted and never saved.
 - If a listed highlight play is refused, the run fails, because that means access changed.
 
@@ -184,7 +185,7 @@ Every numbered stage in `python/`, in the order `scripts/daily_ngs_scraper.sh` r
 uv sync --dev
 uv run pytest -q                 # offline: no test calls the API
 uv run ruff check python tests
-bash -n scripts/*.sh
+(for f in scripts/*.sh; do bash -n "$f" || exit 1; done)
 ```
 
 - Don't add a schedule to `scrape_ngs_raw.yml`: two schedulers writing one tree would diverge.

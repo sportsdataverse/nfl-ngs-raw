@@ -1,93 +1,245 @@
-# nfl-ngs-raw
+# **nfl-ngs-raw** <a href='https://py.sportsdataverse.org'><img alt="sportsdataverse-py logo" src='https://raw.githubusercontent.com/sportsdataverse/sportsdataverse-py/main/docs/static/img/sdv-py-logo.png' align="right" width="20%" min-width="100px"/></a>
 
-Scrapes the **Next Gen Stats** web API (`nextgenstats.nfl.com/api`) into a
-committed raw JSON library. Scraping only — the sibling
-[`nfl-ngs-data`](https://github.com/sportsdataverse/nfl-ngs-data) reads this
-tree over `raw.githubusercontent.com` (it never clones this repo) and owns
-every released `nfl_ngs_*` dataset on
-[`sportsdataverse-data`](https://github.com/sportsdataverse/sportsdataverse-data/releases).
+**Raw NFL Next Gen Stats JSON from nextgenstats.nfl.com, saved season by season, 2009 to the current season.**
+
+<!-- badges: start -->
+
+[![tests](https://img.shields.io/github/actions/workflow/status/sportsdataverse/nfl-ngs-raw/tests.yml?branch=main&label=tests&logo=github&style=for-the-badge)](https://github.com/sportsdataverse/nfl-ngs-raw/actions/workflows/tests.yml?query=branch%3Amain)
+[![orphan scripts](https://img.shields.io/github/actions/workflow/status/sportsdataverse/nfl-ngs-raw/orphan_scripts.yml?branch=main&label=orphan%20scripts&logo=github&style=for-the-badge)](https://github.com/sportsdataverse/nfl-ngs-raw/actions/workflows/orphan_scripts.yml?query=branch%3Amain)
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-blue.svg?style=for-the-badge)](https://github.com/sportsdataverse/nfl-ngs-raw/blob/main/LICENSE)
+[![Contributors](https://img.shields.io/github/contributors/sportsdataverse/nfl-ngs-raw?style=for-the-badge)](https://github.com/sportsdataverse/nfl-ngs-raw/graphs/contributors)
+[![GitHub stars](https://img.shields.io/github/stars/sportsdataverse/nfl-ngs-raw?logo=github&style=for-the-badge)](https://github.com/sportsdataverse/nfl-ngs-raw)
+[![X Follow](https://img.shields.io/twitter/follow/SportsDataverse?color=blue&label=%40SportsDataverse&logo=x&style=for-the-badge)](https://x.com/SportsDataverse)
+
+<!-- badges: end -->
+
+This repository only saves what the public Next Gen Stats web API answers. The cleaned tables are built in
+[`nfl-ngs-data`](https://github.com/sportsdataverse/nfl-ngs-data) and published as
+[release files](https://github.com/sportsdataverse/sportsdataverse-data/releases). To load data, start there or
+with [`sportsdataverse-py`](https://py.sportsdataverse.org).
+
+Next Gen Stats is the NFL's player-tracking product. This is an unofficial copy: the API is undocumented and can
+change without notice.
+
+## **Pipeline diagram**
 
 ```mermaid
-graph LR
-  A[nextgenstats.nfl.com/api] -->|python/ngs_0N_*_scrape.py| B[nfl-ngs-raw<br/>ngs/ json tree]
+flowchart LR
+  A[nextgenstats.nfl.com/api] -->|python/ngs_0N_*_scrape.py| B[nfl-ngs-raw<br/>ngs/ JSON tree]
   B -->|raw.githubusercontent.com| C[nfl-ngs-data]
-  C --> D[sportsdataverse-data<br/>nfl_ngs_* releases]
+  C -->|release upload| D[sportsdataverse-data<br/>nfl_ngs_* releases]
+  D --> E[sportsdataverse-py<br/>load_nfl_ngs]
 ```
 
-## What is captured
+Every push to `main` tells `nfl-ngs-data` to rebuild (`nfl_ngs_data_trigger.yml`). It passes the commit message
+along, and the data side reads the seasons from its `NGS Raw Update (Start: YYYY End: YYYY)` subject, so don't
+reword that subject.
 
-| Stage | Route | Committed path | Floor |
+## **What it produces**
+
+| Stage | What it saves | Path under `ngs/` | First season saved |
 |---|---|---|---|
-| `ngs_01_schedules_scrape.py` | `league/schedule?season=` | `ngs/schedules/json/{season}.json` + `ngs/schedules/parquet/ngs_schedule_{season}.parquet` + `ngs/ngs_schedule_master.parquet` | 2009 |
-| `ngs_02_teams_scrape.py` | `league/teams?season=` | `ngs/teams/json/{season}.json` | 2009 |
-| `ngs_03_statboard_scrape.py` | `statboard/{passing,rushing,receiving,leaders}` | `ngs/statboard/{stat}/{season}/{TYPE}_{week}.json` (`week` = int or `all`) | 2016 |
-| `ngs_04_leaders_scrape.py` | `leaders/expectation/{completion,ery,yac}/{season,week}`, `leaders/{distance,speed,time}/*` | `ngs/leaders/{family}/{season}/{TYPE}_{week}.json` | 2016 |
-| `ngs_05_gamecenter_scrape.py` | `gamecenter/overview?gameId=` | `ngs/gamecenter/{season}/{gameId}.json` | 2012 |
+| `ngs_01_schedules_scrape.py` | Season schedule | `schedules/json/{season}.json`, `schedules/parquet/ngs_schedule_{season}.parquet`, `ngs_schedule_master.parquet` | 2009 |
+| `ngs_02_teams_scrape.py` | Teams | `teams/json/{season}.json` | 2013 |
+| `ngs_03_statboard_scrape.py` | Weekly passing, rushing and receiving stats, and season leaders | `statboard/{stat}/{season}/{TYPE}_{week}.json` | 2016 |
+| `ngs_04_leaders_scrape.py` | Leaderboards: completion, expected rushing yards and yards after catch over expected, distance, speed, time to sack | `leaders/{family}/{season}/{TYPE}_{week}.json` | 2016 |
+| `ngs_05_gamecenter_scrape.py` | Game summary for each finished game | `gamecenter/{season}/{gameId}.json` | 2009 |
+| `ngs_06_highlights_scrape.py` | Weekly highlight lists, then player tracking and participation for each highlight play | `highlights/list/{season}/{TYPE}_{week}.json`, `highlights/tracking/{season}/{gameId}_{playId}.json.gz`, `highlights/participation/{season}/{gameId}_{playId}.json.gz` | 2018 |
 
-`TYPE` ∈ `PRE|REG|POST`; weeks are the API's absolute numbering (PRE 0–3, REG
-1–18, POST 19–23). Seasons are the **starting** calendar year (2025 = 2025-26).
-Floors were measured live 2026-09-09 — `statboard/` and `leaders/` answer an
-empty list before 2016; empty payloads are never written.
+- `TYPE` is `PRE`, `REG` or `POST`. Weeks use the API's own numbers, and a file that covers a whole season uses
+  `all` in place of the week.
+- Seasons are the starting year: 2025 is the 2025-26 season.
+- Tracking and participation exist only for plays Next Gen Stats tags as highlights. The API refuses every other play.
 
-Route surface, auth (there is none — a `Referer` + browser UA is the whole
-contract) and the egress-dependent access findings are documented in
-`sdv-internal-refs/nfl/nextgenstats/`. The 17 routes this repo does NOT scrape
-(`live/*`, the tracking-coordinate payloads, highlight lists) are the ones
-denied from every egress tested.
+## **Usage**
 
-## Run it
+### **Read a file without cloning**
+
+```python
+import requests
+
+url = (
+    "https://raw.githubusercontent.com/sportsdataverse/nfl-ngs-raw/main/"
+    "ngs/statboard/passing/2025/REG_1.json"
+)
+week_one = requests.get(url, timeout=30).json()
+```
+
+For cleaned tables, use `load_nfl_ngs()` from `sportsdataverse-py` instead.
+
+### **Run the capture**
 
 ```sh
-uv sync                                   # once
-bash scripts/daily_ngs_scraper.sh         # current season, all 5 stages, commit + push per season
-bash scripts/daily_ngs_scraper.sh -s 2016 -e 2025 -r false   # backfill (skips banked, complete weeks)
+uv sync                                                      # once
+bash scripts/daily_ngs_scraper.sh                            # current season, all six stages
+bash scripts/daily_ngs_scraper.sh -s 2016 -e 2025 -r false   # past seasons, skipping what is already complete
+```
 
-# one stage, no git
+The script commits and **pushes** after each season. To run one stage without touching git:
+
+```sh
 PYTHONPATH=python .venv/bin/python python/ngs_03_statboard_scrape.py -s 2024 -e 2024 -r false
 ```
 
-Pacing is env-only: `NGS_RAW_SLEEP` (default `0.25`s after every attempt),
-`NGS_RAW_TIMEOUT` (`30`), `NGS_RAW_RETRIES` (`4`). Watch a run with
-`tail -f logs/nfl_ngs_raw_logfile_<season>.log`.
+| Setting | Default | What it does |
+|---|---|---|
+| `NGS_RAW_SLEEP` | `0.25` | Seconds to wait after every request |
+| `NGS_RAW_TIMEOUT` | `30` | Seconds before a request gives up |
+| `NGS_RAW_RETRIES` | `4` | Tries per request |
+| `NGS_HIGHLIGHT_SETTLE_DAYS` | `7` | Days after a week's last kickoff during which its highlight list is fetched again |
 
-### Resume semantics (the part worth reading)
+### **What is fetched again, and what is trusted**
 
-Finality is read from the **schedule**, never from a file existing:
+- A week is requested only once its first game has kicked off.
+- A week whose games are not all `FINAL` in the schedule is fetched again on every run.
+- `-r false` trusts a file only if its week is complete and the file parses and has rows. That is what makes a long
+  run safe to restart. The default is `-r true`, which fetches everything in the range again, apart from finished
+  games' summaries and highlight plays that are already saved.
+- An empty answer is counted and never saved.
+- If a listed highlight play is refused, the run fails, because that means access changed.
 
-- a `(type, week)` is requested only once its first kickoff has passed;
-- a week whose games are not all `FINAL` is refetched on every run;
-- with `-r false` a week that IS complete, and whose file is valid (parseable,
-  non-empty), is trusted — that is what makes a backfill resumable;
-- `gamecenter` is fetched only for `FINAL` games and never refetched once banked;
-- an empty answer (`stats: []`, an empty body, a 404) is counted, never persisted.
+## **Repository layout**
 
-## Automation
-
-The **droplet cron** is the scheduler (daily in season, Aug–Feb). The API's
-access is egress-dependent — a GitHub-hosted macOS runner was denied on
-2026-09-03 — so `scrape_ngs_raw.yml` is `workflow_dispatch` only, kept as a
-tested fallback. Two schedulers producing one tree is how sibling repos have
-diverged before; do not add a cron to the workflow.
-
-Every push to `main` fires `nfl_ngs_data_trigger.yml` → `repository_dispatch`
-(`daily_nfl_ngs_data`) at `nfl-ngs-data`, forwarding the commit message. The
-per-season commit subject `NGS Raw Update (Start: YYYY End: YYYY)` is
-**load-bearing**: the data side parses the years out of it.
-
-## Layout
+<!-- BEGIN GENERATED: layout -->
 
 ```
-python/ngs_raw/            fetch (HTTP contract + env pacing), store (atomic write,
-                           validity), schedule (tidy + enumeration), one module per stage
-python/ngs_0N_*_scrape.py  numbered thin shims (the directory listing IS the pipeline)
-scripts/daily_ngs_scraper.sh   driver: stages in order, commit + push per season
-scripts/_venv.sh           interpreter resolution (never `uv run` inside a sweep)
-ngs/                       the committed raw tree
-logs/                      per-season run logs, committed after each season
-tests/                     offline; every fetch injected
+nfl-ngs-raw/
+├── logs/   # per-run logs (gitignored where large)
+├── ngs/
+│   ├── gamecenter/
+│   ├── highlights/
+│   ├── leaders/
+│   ├── schedules/
+│   ├── statboard/
+│   └── teams/
+├── python/   # Python pipeline stages, numbered in build order
+│   ├── ngs_raw/
+│   ├── ngs_01_schedules_scrape.py
+│   ├── ngs_02_teams_scrape.py
+│   ├── ngs_03_statboard_scrape.py
+│   ├── ngs_04_leaders_scrape.py
+│   ├── ngs_05_gamecenter_scrape.py
+│   └── ngs_06_highlights_scrape.py
+├── scripts/   # bash drivers (the daily/weekly entry points)
+│   ├── _venv.sh
+│   └── daily_ngs_scraper.sh
+└── tests/   # test suite
+    ├── test_ngs_highlights.py
+    └── test_ngs_raw.py
 ```
 
-## License
+<!-- END GENERATED: layout -->
+
+## **Reports & explainers**
+
+<!-- BEGIN GENERATED: reports -->
+
+| Report | What it is | Last updated |
+|---|---|---|
+| _none yet_ | — | — |
+
+<!-- END GENERATED: reports -->
+
+## **Automation & status**
+
+The capture runs once a day in season (August to February) from a SportsDataverse server. The API refuses some
+networks, GitHub's hosted runners among them, so `scrape_ngs_raw.yml` runs only by hand.
+
+<!-- BEGIN GENERATED: status -->
+
+| workflow | schedule | last run |
+|---|---|---|
+| [![nfl_ngs_data_trigger.yml](https://github.com/sportsdataverse/nfl-ngs-raw/actions/workflows/nfl_ngs_data_trigger.yml/badge.svg)](https://github.com/sportsdataverse/nfl-ngs-raw/actions/workflows/nfl_ngs_data_trigger.yml) | on push / dispatch | 2026-12-25 |
+| [![orphan_scripts.yml](https://github.com/sportsdataverse/nfl-ngs-raw/actions/workflows/orphan_scripts.yml/badge.svg)](https://github.com/sportsdataverse/nfl-ngs-raw/actions/workflows/orphan_scripts.yml) | on push / PR / dispatch | 2026-12-11 |
+| [![scrape_ngs_raw.yml](https://github.com/sportsdataverse/nfl-ngs-raw/actions/workflows/scrape_ngs_raw.yml/badge.svg)](https://github.com/sportsdataverse/nfl-ngs-raw/actions/workflows/scrape_ngs_raw.yml) | on dispatch | never run |
+| [![tests.yml](https://github.com/sportsdataverse/nfl-ngs-raw/actions/workflows/tests.yml/badge.svg)](https://github.com/sportsdataverse/nfl-ngs-raw/actions/workflows/tests.yml) | on push / PR / dispatch | 2026-12-25 |
+
+<!-- END GENERATED: status -->
+
+## **Consumers**
+
+[`nfl-ngs-data`](https://github.com/sportsdataverse/nfl-ngs-data) reads this tree one file at a time over
+`raw.githubusercontent.com` and publishes the `nfl_ngs_*` releases.
+
+Related repositories:
+
+- [nfl-ngs-data (builds and publishes the datasets)](https://github.com/sportsdataverse/nfl-ngs-data)
+- [sportsdataverse-data (holds the release files)](https://github.com/sportsdataverse/sportsdataverse-data)
+- [sportsdataverse-py (Python package that loads them)](https://github.com/sportsdataverse/sportsdataverse-py)
+
+## **Stage inventory**
+
+Every numbered stage in `python/`, in the order `scripts/daily_ngs_scraper.sh` runs them:
+
+- `python/ngs_01_schedules_scrape.py`
+- `python/ngs_02_teams_scrape.py`
+- `python/ngs_03_statboard_scrape.py`
+- `python/ngs_04_leaders_scrape.py`
+- `python/ngs_05_gamecenter_scrape.py`
+- `python/ngs_06_highlights_scrape.py`
+
+## **Maintainer setup**
+
+```sh
+uv sync --dev
+uv run pytest -q                 # offline: no test calls the API
+uv run ruff check python tests
+bash -n scripts/*.sh
+```
+
+- Don't add a schedule to `scrape_ngs_raw.yml`: two schedulers writing one tree would diverge.
+- Keep `NGS Raw Update (Start: YYYY End: YYYY)` as the season commit subject.
+- Each run writes `logs/nfl_ngs_raw_logfile_{season}.log` and commits it.
+
+## **The SportsDataverse**
+
+`nfl-ngs-raw` is part of the [SportsDataverse](https://sportsdataverse.org/), a set of
+open-source packages for sports data. It holds the raw files behind the `nfl_ngs_*` datasets that the Python package loads.
+
+| Package | Sport / Scope |
+|---|---|
+| [**cfbfastR**](https://cfbfastR.sportsdataverse.org/) | College football |
+| [**hoopR**](https://hoopR.sportsdataverse.org/) | Men's basketball (NBA and NCAA) |
+| [**wehoop**](https://wehoop.sportsdataverse.org/) | Women's basketball (WNBA and NCAA) |
+| [**fastRhockey**](https://fastRhockey.sportsdataverse.org/) | Hockey (NHL and PWHL) |
+| [**baseballr**](https://billpetti.github.io/baseballr/) | Baseball (MLB, MiLB, NCAA) |
+| [**softballR**](https://github.com/sportsdataverse/softballR) | College softball |
+| [**oddsapiR**](https://oddsapiR.sportsdataverse.org/) | Sports betting odds |
+| [**recruitR**](https://recruitR.sportsdataverse.org/) | College football recruiting |
+| [**usfootballR**](https://usfootballR.sportsdataverse.org/) | US soccer |
+| [**cfbseedR**](https://cfbseedR.sportsdataverse.org/) · [**cfb4th**](https://cfb4th.sportsdataverse.org/) | CFB playoff simulation · fourth-down decisions |
+| [**cfbplotR**](https://cfbplotR.sportsdataverse.org/) · [**sdvplotR**](https://sdvplotR.sportsdataverse.org/) · [**sportyR**](https://sportyR.sportsdataverse.org/) | Logos, colors, tables · playing surfaces |
+| [**sportsdataverse-R**](https://r.sportsdataverse.org/) | Umbrella R metapackage |
+| [**sportsdataverse-py**](https://py.sportsdataverse.org/) · [**sportsdataverse.js**](https://js.sportsdataverse.org/) | Python and Node.js |
+
+See the full ecosystem at [sportsdataverse.org](https://sportsdataverse.org/).
+
+## **Follow the [SportsDataverse](https://x.com/SportsDataverse) on X and star this repo**
+
+[![X Follow](https://img.shields.io/twitter/follow/SportsDataverse?color=blue&label=%40SportsDataverse&logo=x&style=for-the-badge)](https://x.com/SportsDataverse)
+
+[![GitHub stars](https://img.shields.io/github/stars/sportsdataverse/nfl-ngs-raw.svg?color=eee&logo=github&style=for-the-badge&label=Star%20nfl--ngs--raw&maxAge=2592000)](https://github.com/sportsdataverse/nfl-ngs-raw)
+
+## **Our Authors**
+
+- [Saiem Gilani](https://x.com/saiemgilani)
+  <a href="https://x.com/saiemgilani" target="blank"><img src="https://img.shields.io/twitter/follow/saiemgilani?color=blue&label=%40saiemgilani&logo=x&style=for-the-badge" alt="@saiemgilani" /></a>
+  <a href="https://github.com/saiemgilani" target="blank"><img src="https://img.shields.io/github/followers/saiemgilani?color=eee&logo=Github&style=for-the-badge" alt="@saiemgilani" /></a>
+
+## **Citations**
+
+To cite this data in publications, please use:
+
+```bibtex
+@misc{nfl_ngs_raw,
+  author = {Gilani, Saiem},
+  title = {nfl-ngs-raw: raw NFL Next Gen Stats JSON for the SportsDataverse},
+  url = {https://github.com/sportsdataverse/nfl-ngs-raw},
+  year = {2026}
+}
+```
+
+## **License**
 
 The data in this repository and its releases is licensed under the [Creative Commons Attribution 4.0 International license (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); see [LICENSE](LICENSE). You may share and adapt SportsDataverse's part of it for any purpose, including commercially, as long as you give credit. Suggested credit: "Data: SportsDataverse (sportsdataverse.org), CC BY 4.0."
 
